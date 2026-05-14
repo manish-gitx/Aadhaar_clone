@@ -281,13 +281,18 @@
   </footer>
 
   <script>
-    // Aadhaar card database — maps normalized ID to filename
-    const aadhaarCards = {
-      '298387683971': 'aadhar-cards/EAadhaar_298387683971.pdf',
-      '731000292928': 'aadhar-cards/EAadhaar_731000292928.pdf',
-      '780477675683': 'aadhar-cards/EAadhaar_780477675683.pdf',
-      '951943617596': 'aadhar-cards/EAadhaar_951943617596.pdf'
-    };
+    // Resolve an Aadhaar number to its PDF path. The file must live in
+    // aadhar-cards/ and be named EAadhaar_<number>.pdf. Returns the path
+    // if the file is reachable, otherwise null.
+    async function resolveAadhaarFile(aadhaarNumber) {
+      const path = `aadhar-cards/EAadhaar_${aadhaarNumber}.pdf`;
+      try {
+        const res = await fetch(path, { method: 'HEAD' });
+        return res.ok ? path : null;
+      } catch (e) {
+        return null;
+      }
+    }
 
     let matchedFile = null;
     let countdownInterval = null;
@@ -339,7 +344,7 @@
     });
 
     // Send OTP button click
-    document.getElementById('sendOtpBtn').addEventListener('click', function() {
+    document.getElementById('sendOtpBtn').addEventListener('click', async function() {
       const aadhaarValue = document.getElementById('aadhaarInput').value.replace(/\s/g, '');
       const captchaValue = document.getElementById('captchaInput').value.trim();
 
@@ -355,13 +360,8 @@
         return;
       }
 
-      // Check if aadhaar number exists in our database
-      const normalizedId = aadhaarValue.replace(/\s/g, '');
-      if (aadhaarCards[normalizedId]) {
-        matchedFile = aadhaarCards[normalizedId];
-      } else {
-        matchedFile = null;
-      }
+      // Look up the PDF by the Aadhaar number — the suffix after "EAadhaar_"
+      matchedFile = await resolveAadhaarFile(aadhaarValue);
 
       // Show notification banner
       document.getElementById('otpBanner').classList.add('show');
